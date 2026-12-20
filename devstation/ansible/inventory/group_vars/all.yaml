@@ -4,6 +4,7 @@ packages_install:
   - corkscrew
   - davfs2
   - foot
+  - fuse
   - fuse-libs
   - git
   - tmux
