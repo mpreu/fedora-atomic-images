@@ -1,0 +1,12 @@
+# SOURCE_TAG is the used image version.
+ARG SOURCE_TAG="45"
+FROM quay.io/fedora-ostree-desktops/cosmic-atomic:${SOURCE_TAG}
+
+COPY build.sh /tmp/build/build.sh
+
+# /var/lib/alternatives is required by some RPM installs.
+# https://coreos.github.io/rpm-ostree/container/#using-ostree-container-commit
+RUN mkdir -p /var/lib/alternatives && \
+    /tmp/build/build.sh && \
+    rm -rf /tmp/build && \
+    ostree container commit
