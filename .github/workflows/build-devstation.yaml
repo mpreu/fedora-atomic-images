@@ -1,0 +1,84 @@
+name: build-devstation
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - devstation/**
+      - .github/workflows/build-devstation.yaml
+  push:
+    branches:
+      - main
+    paths:
+      - devstation/**
+      - .github/workflows/build-devstation.yaml
+  schedule:
+    - cron: "00 06 * * *" # Build at 06:00 UTC every day.
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REPO_CONTEXT_DIR: ./devstation
+  IMAGE_NAME: devstation
+  IMAGE_REGISTRY: ghcr.io/${{ github.repository_owner }}
+
+jobs:
+  build_push:
+    name: Build and publish devstation image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check build script syntax
+        run: bash -n "${REPO_CONTEXT_DIR}/build.sh"
+
+      - name: Build image
+        id: build-image
+        uses: redhat-actions/buildah-build@v2
+        with:
+          containerfiles: ${{ env.REPO_CONTEXT_DIR }}/Containerfile
+          context: ${{ env.REPO_CONTEXT_DIR }}
+          image: ${{ env.IMAGE_NAME }}
+          tags: latest
+          labels: |
+            org.opencontainers.image.title=${{ env.IMAGE_NAME }}
+            org.opencontainers.image.description=Custom Fedora Silverblue Image for Software Development
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          oci: true
+
+      - name: Push image to GHCR
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: redhat-actions/push-to-registry@v2
+        with:
+          image: ${{ steps.build-image.outputs.image }}
+          tags: ${{ steps.build-image.outputs.tags }}
+          registry: ${{ env.IMAGE_REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+  keep:
+    name: Keep
+    if: ${{ github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          case "${GITHUB_WORKFLOW_REF:?}" in
+            "${GITHUB_REPOSITORY:?}"/.github/workflows/*.y*ml@*) ;;
+            *) false ;;
+          esac
+          workflow="${GITHUB_WORKFLOW_REF%%@*}"
+          workflow="${workflow#${GITHUB_REPOSITORY}/.github/workflows/}"
+          gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow}/enable"
