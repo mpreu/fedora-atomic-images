@@ -25,6 +25,8 @@ install_packages() {
         qemu-user-binfmt
         qemu-user-static
         virt-manager
+        # For pre-built Node.js binaries.
+        libatomic
     )
 
     dnf5 -y install "${packages[@]}"
