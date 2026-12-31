@@ -33,4 +33,11 @@ install_packages() {
     dnf5 clean all
 }
 
+depmod_kernel_modules() {
+    local kernel_ver
+    kernel_ver=$(rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel)
+    depmod -a "${kernel_ver}"
+}
+
 install_packages
+depmod_kernel_modules
