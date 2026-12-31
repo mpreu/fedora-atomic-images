@@ -1,8 +1,24 @@
-# SOURCE_TAG is the used image version.
 ARG SOURCE_TAG="45"
+
+# ==========================================
+# Stage 1: Build & Sign acpi_call
+# ==========================================
+FROM quay.io/fedora-ostree-desktops/cosmic-atomic:${SOURCE_TAG} AS builder
+
+COPY acpi_call.sh /tmp/acpi_call.sh
+
+# Mount both the private key and public certificate via BuildKit secrets
+RUN --mount=type=secret,id=mok_key,target=/run/secrets/mok.priv \
+    --mount=type=secret,id=mok_cert,target=/run/secrets/mok.cert \
+    /tmp/acpi_call.sh
+
+# ==========================================
+# Stage 2: Build the final container image
+# ==========================================
 FROM quay.io/fedora-ostree-desktops/cosmic-atomic:${SOURCE_TAG}
 
 COPY build.sh /tmp/build/build.sh
+COPY --from=builder /out/lib/modules/ /usr/lib/modules/
 
 # /var/lib/alternatives is required by some RPM installs.
 # https://coreos.github.io/rpm-ostree/container/#using-ostree-container-commit

@@ -42,8 +42,14 @@ jobs:
       - name: Build image
         id: build-image
         uses: redhat-actions/buildah-build@v2
+        env:
+          MOK_PRIVATE_KEY: ${{ secrets.MOK_PRIVATE_KEY }}
+          MOK_PUBLIC_CERT: ${{ secrets.MOK_PUBLIC_CERT }}
         with:
           containerfiles: ${{ env.REPO_CONTEXT_DIR }}/Containerfile
+          extra-args: |
+            --secret=id=mok_key,type=env,src=MOK_PRIVATE_KEY
+            --secret=id=mok_cert,type=env,src=MOK_PUBLIC_CERT
           context: ${{ env.REPO_CONTEXT_DIR }}
           image: ${{ env.IMAGE_NAME }}
           tags: latest
